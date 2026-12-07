@@ -55,7 +55,8 @@ const DISABLE_ZOOM_SCRIPT = `
       'width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no';
     document.getElementsByTagName('head')[0].appendChild(meta);
   })();
-  true;
+  document.documentElement.style.overflowX = 'hidden'; document.documentElement.style.maxWidth = '100vw'; if (document.body) { document.body.style.overflowX = 'hidden'; document.body.style.maxWidth = '100vw'; }
+true;
 `;
 
 interface PurchaseBridgeMessage {
@@ -377,6 +378,8 @@ export default function App() {
             ref={webViewRef}
             source={{ uri: WEBAPP_URL }}
             style={styles.webview}
+            contentMode="mobile"
+            scalesPageToFit={false}
             injectedJavaScript={DISABLE_ZOOM_SCRIPT}
             onMessage={handleWebViewMessage}
             userAgent={WEBVIEW_USER_AGENT}

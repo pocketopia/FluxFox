@@ -185,13 +185,13 @@ export function AiConsentStatusBanner({ onRequestReview }: { onRequestReview: ()
   return (
     <div
       id="ai-consent-status-bar"
-      className={`p-3.5 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+      className={`w-full max-w-full overflow-hidden p-3.5 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
         granted
           ? 'bg-zinc-950/90 border-emerald-500/50 text-zinc-200'
           : 'bg-red-950/40 border-red-500/80 text-zinc-100'
       }`}
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex items-start gap-2.5 min-w-0">
         {granted ? (
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
         ) : (
@@ -211,7 +211,7 @@ export function AiConsentStatusBanner({ onRequestReview }: { onRequestReview: ()
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={onRequestReview}

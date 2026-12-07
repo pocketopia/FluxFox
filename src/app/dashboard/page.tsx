@@ -186,7 +186,7 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-3">
             <div className="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-lg bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-400">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span className="text-zinc-300 truncate max-w-[200px]">
@@ -197,7 +197,7 @@ export default async function DashboardPage() {
             <a
               href="#billing"
               id="header-billing-cta"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-black text-xs uppercase tracking-wider border border-white/25 shadow"
+              className="flex items-center gap-1 px-2.5 py-1.5 whitespace-nowrap rounded-lg bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-black text-xs uppercase tracking-wider border border-white/25 shadow"
             >
               <CreditCard className="w-3.5 h-3.5" />
               <span>IAP Plans</span>
@@ -205,7 +205,7 @@ export default async function DashboardPage() {
             <a
               href="/account/delete"
               id="header-delete-account-link"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-500/70 text-red-200 font-bold text-xs"
+              className="flex items-center gap-1 px-2.5 py-1.5 whitespace-nowrap rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-500/70 text-red-200 font-bold text-xs"
             >
               <Trash2 className="w-3.5 h-3.5 text-red-400" />
               <span>Delete Account</span>
@@ -214,7 +214,7 @@ export default async function DashboardPage() {
               <button
                 id="sign-out-button"
                 type="submit"
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700/80 border border-zinc-700 text-xs text-zinc-300 transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 whitespace-nowrap rounded-lg bg-zinc-800/80 hover:bg-zinc-700/80 border border-zinc-700 text-xs text-zinc-300 transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5 text-zinc-400" />
                 <span>Sign Out</span>
@@ -225,13 +225,13 @@ export default async function DashboardPage() {
       </header>
 
       {/* Main Content Area — Side Nav + Content Panel */}
-      <div className="relative z-10 max-w-7xl mx-auto px-6 py-10 flex flex-col lg:flex-row gap-8 items-start">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-10 flex flex-col lg:flex-row gap-5 sm:gap-8 items-stretch lg:items-start">
         {/* Side Navigation */}
         <aside
           id="dashboard-side-nav"
-          className="w-full lg:w-56 shrink-0 lg:sticky lg:top-24"
+          className="w-full max-w-full min-w-0 lg:w-56 shrink-0 lg:sticky lg:top-24"
         >
-          <nav className="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
+          <nav className="w-full max-w-full bg-zinc-900/90 border border-zinc-800 rounded-xl p-1.5 sm:p-2 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible [&_a]:whitespace-nowrap [&_a]:shrink-0">
             <a
               href="#profile"
               id="nav-link-profile"
@@ -276,14 +276,14 @@ export default async function DashboardPage() {
         </aside>
 
         {/* Main Viewing Area */}
-        <main id="dashboard-main-content" className="flex-1 min-w-0 space-y-10">
+        <main id="dashboard-main-content" className="w-full max-w-full flex-1 min-w-0 space-y-6 sm:space-y-10 overflow-x-hidden">
         {/* Welcome / Profile Section */}
         <section id="profile" className="scroll-mt-24">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-8 bg-zinc-900/90 border border-zinc-800 rounded-xl relative overflow-hidden shadow-2xl backdrop-blur-xl">
+          <div className="w-full max-w-full flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 p-4 sm:p-8 bg-zinc-900/90 border border-zinc-800 rounded-xl relative overflow-hidden shadow-2xl backdrop-blur-xl">
             {/* Cyber neon line */}
             <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-500 via-orange-400 to-transparent" />
 
-            <div className="flex items-center gap-5">
+            <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
               {avatarUrl ? (
                 <img
                   src={avatarUrl}
@@ -302,7 +302,7 @@ export default async function DashboardPage() {
                     You&rsquo;re signed in
                   </span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-1">
+                <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-white mt-1 break-words">
                   Welcome back, <span className="text-amber-400">{displayName}</span>
                 </h1>
                 <p className="text-xs sm:text-sm text-zinc-400 mt-1">

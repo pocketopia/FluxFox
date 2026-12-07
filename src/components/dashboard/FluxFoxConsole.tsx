@@ -378,7 +378,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
   return (
     <section
       id="fluxfox-console"
-      className="bg-zinc-900/90 border border-zinc-800 rounded-xl p-6 sm:p-8 pb-safe-bottom relative overflow-hidden shadow-2xl backdrop-blur-xl mb-10"
+      className="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 sm:p-8 pb-safe-bottom relative overflow-hidden shadow-2xl backdrop-blur-xl mb-10"
     >
       <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-red-600 via-amber-500 to-orange-500" />
       <AiDataConsentModal
