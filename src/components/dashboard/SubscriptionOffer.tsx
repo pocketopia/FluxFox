@@ -1,23 +1,26 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import SubscribeButton from '@/components/dashboard/SubscribeButton';
 
-/** Every FluxFox plan (monthly AND annual) starts with this free trial. */
 export const FREE_TRIAL_DAYS = 7;
 
-/**
- * The FluxFox paywall offer. Shows BOTH the Monthly and Annual plans with the
- * 7-day free trial and the auto-renewal disclosure required by Apple App
- * Store Review Guideline 3.1.2 (trial length, what happens when it ends, the
- * billing period, how to cancel, and links to the Terms & Privacy Policy).
- *
- * The exact localized price is shown by Apple's native purchase sheet (iOS)
- * or Stripe Checkout (web) before the user confirms.
- */
 export default function SubscriptionOffer() {
+  const [isIosApp, setIsIosApp] = useState(false);
+
+  useEffect(() => {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    const hasBridge =
+      typeof window !== 'undefined' &&
+      typeof (window as unknown as { ReactNativeWebView?: unknown }).ReactNativeWebView !== 'undefined';
+    setIsIosApp(ua.includes('FluxFoxMobileApp') || hasBridge);
+  }, []);
+
   return (
     <div id="subscription-offer" className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="p-4 rounded-lg bg-zinc-950/70 border border-zinc-800 flex flex-col gap-3">
+        <div className="p-4 rounded-lg bg-zinc-950/70 border border-zinc-800 focus-within:border-red-500 flex flex-col gap-3">
           <div>
             <p className="text-sm font-bold text-white">FluxFox Pro — Monthly</p>
             <p className="text-xs text-amber-400 font-semibold mt-0.5">{FREE_TRIAL_DAYS}-Day Free Trial</p>
@@ -26,7 +29,7 @@ export default function SubscriptionOffer() {
           <SubscribeButton plan="monthly" label={`Start ${FREE_TRIAL_DAYS}-Day Free Trial`} />
         </div>
 
-        <div className="p-4 rounded-lg bg-zinc-950/70 border border-amber-500/40 flex flex-col gap-3">
+        <div className="p-4 rounded-lg bg-zinc-950/70 border border-red-500/50 flex flex-col gap-3">
           <div>
             <p className="text-sm font-bold text-white">
               FluxFox Pro — Annual <span className="text-emerald-400 text-xs font-semibold ml-1">Save 20%</span>
@@ -45,7 +48,7 @@ export default function SubscriptionOffer() {
         </li>
         <li className="flex items-start gap-2">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-          <span>Try the demo above for free — no subscription needed to hear FluxFox in action.</span>
+          <span>Try the live receptionist demo above for free before subscribing.</span>
         </li>
       </ul>
 
@@ -57,12 +60,12 @@ export default function SubscriptionOffer() {
         <p className="text-[11px] leading-relaxed text-zinc-500">
           Try FluxFox free for {FREE_TRIAL_DAYS} days on either plan. After the {FREE_TRIAL_DAYS}-day free trial, your
           subscription automatically renews at the price shown at checkout (monthly or annually, per the plan you
-          choose) unless you cancel at least 24 hours before the trial or current period ends. Payment is charged to
-          your Apple ID account at confirmation of purchase (or to your card via Stripe on the web). Your account is
-          charged for renewal within 24 hours before the end of the current period. Manage or cancel anytime in your
-          device&rsquo;s Settings &rarr; Apple ID &rarr; Subscriptions (or from your Stripe receipt on the web). Any
-          unused portion of a free trial is forfeited when you purchase a subscription. By subscribing you agree to
-          our{' '}
+          choose) unless you cancel at least 24 hours before the trial or current period ends.{' '}
+          {isIosApp
+            ? 'Payment is charged to your Apple ID account at confirmation of purchase. Manage or cancel anytime in Settings → Apple ID → Subscriptions.'
+            : 'Payment is charged to your selected billing method at confirmation of purchase, and you can manage or cancel anytime from your account billing settings.'}{' '}
+          Your account is charged for renewal within 24 hours before the end of the current period. Any unused portion
+          of a free trial is forfeited when you purchase a subscription. By subscribing you agree to our{' '}
           <a href="/terms" className="text-amber-400 underline">
             Terms of Use
           </a>
@@ -78,6 +81,10 @@ export default function SubscriptionOffer() {
           , and{' '}
           <a href="/privacy" className="text-amber-400 underline">
             Privacy Policy
+          </a>
+          . Need to remove your data?{' '}
+          <a href="/account/delete" className="text-red-400 underline font-semibold">
+            Delete Account
           </a>
           .
         </p>

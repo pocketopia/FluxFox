@@ -113,7 +113,7 @@ function FluxBubble({ children }: { children: React.ReactNode }) {
  * dashboard's Billing section
  * (`SubscribeButton`, see `src/app/dashboard/page.tsx`), which triggers
  * native Apple IAP inside the mobile WebView (`mobile/App.tsx` +
- * `/api/apple/verify-receipt`) or Stripe Checkout in a standard browser.
+ * `/api/apple/verify-receipt`) or web checkout in a standard browser.
  *
  * No client-side state ever fabricates a deployed assistant or phone
  * number; success only advances the UI after the corresponding API call
@@ -178,7 +178,7 @@ function LiveFeaturesGate({ action }: { action: string }) {
 function TestDemoCard() {
   return (
     <div id="test-demo-card" className="p-4 rounded-lg bg-zinc-950/70 border border-zinc-800">
-      <DemoAudioPlayer src="/audio/flux-demo-call.m4a" label="Test Demo — hear FluxFox answer a call" />
+      <DemoAudioPlayer src="/api/assistant/demo-voice" label="Test Demo — hear FluxFox answer a call" />
     </div>
   );
 }

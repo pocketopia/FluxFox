@@ -1,0 +1,10 @@
+mobile
+mobile/**
+node_modules
+**/node_modules
+.next
+dist
+.git
+*.zip
+*.psd
+.DS_Store

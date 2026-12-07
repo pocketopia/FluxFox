@@ -567,7 +567,7 @@ export default function OnboardingWizard() {
                 <span className="text-zinc-300 font-medium">{businessName || 'your business'}</span>.
               </p>
 
-              <DemoAudioPlayer src="/audio/flux-demo-call.m4a" label="Listen to Demo" />
+              <DemoAudioPlayer src="/api/assistant/demo-voice" label="Listen to Demo" />
 
               <div className="mt-5 flex items-center gap-2 text-xs text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />

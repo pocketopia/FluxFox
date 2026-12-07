@@ -3,7 +3,7 @@
     "name": "FluxFox",
     "slug": "fluxfox-mobile",
     "scheme": "fluxfox",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -19,7 +19,7 @@
       "newArchEnabled": false,
       "backgroundColor": "#09090b",
       "bundleIdentifier": "com.fluxfox.app",
-      "buildNumber": "25",
+      "buildNumber": "26",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "FluxFox needs access to your microphone so you can speak with your AI receptionist during setup and testing.",

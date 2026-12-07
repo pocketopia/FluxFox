@@ -1,16 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { PlayCircle, PauseCircle, Volume2, AudioLines } from 'lucide-react';
+import { PlayCircle, PauseCircle, Volume2, Radio } from 'lucide-react';
 
 export interface DemoAudioPlayerProps {
-  /** Public path to the demo call recording, e.g. "/audio/flux-demo-call.m4a". */
   src: string;
-  /** Short label shown above the player, e.g. "Hear Flux answer a real call". */
   label?: string;
 }
 
-/** Formats a duration in seconds as `m:ss`, e.g. 125 -> "2:05". Returns "0:00" for NaN/Infinity. */
 function formatDuration(totalSeconds: number): string {
   if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return '0:00';
   const minutes = Math.floor(totalSeconds / 60);
@@ -18,14 +15,10 @@ function formatDuration(totalSeconds: number): string {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
-/**
- * DemoAudioPlayer — a themed, self-contained "Listen to Demo" audio player
- * for onboarding Step 3. Wraps a real `<audio>` element (no mocked/simulated
- * playback) with custom play/pause controls and a live progress bar so new,
- * non-technical users can hear exactly what their AI receptionist sounds
- * like before deploying it.
- */
-export default function DemoAudioPlayer({ src, label = 'Hear Flux answer a real call' }: DemoAudioPlayerProps) {
+export default function DemoAudioPlayer({
+  src,
+  label = 'Live Vapi Neural Receptionist — Real Booking Call',
+}: DemoAudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -67,42 +60,52 @@ export default function DemoAudioPlayer({ src, label = 'Hear Flux answer a real 
   }
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
+  const cacheBustedSrc = src.includes('?') ? src : `${src}?v=26`;
 
   return (
     <div
       id="demo-audio-player"
-      className="p-4 sm:p-5 bg-zinc-950/70 border border-zinc-800 rounded-xl flex items-center gap-4"
+      className={`p-4 sm:p-5 bg-zinc-950/90 border rounded-xl flex items-center gap-4 transition-all ${
+        isPlaying
+          ? 'border-red-500 shadow-[0_0_24px_rgba(239,68,68,0.35)]'
+          : 'border-zinc-800 hover:border-red-500/60'
+      }`}
     >
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption -- voice demo has no spoken content requiring captions in this context */}
-      <audio ref={audioRef} src={src} preload="metadata" />
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+      <audio ref={audioRef} src={cacheBustedSrc} preload="metadata" />
 
       <button
         id="demo-audio-toggle-button"
         type="button"
         onClick={togglePlayback}
-        aria-label={isPlaying ? 'Pause demo' : 'Play demo'}
-        className="shrink-0 w-14 h-14 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/25 transition-all active:scale-95 cursor-pointer"
+        aria-label={isPlaying ? 'Pause live call recording' : 'Play live call recording'}
+        className="shrink-0 w-14 h-14 rounded-full bg-gradient-to-br from-red-600 via-orange-600 to-amber-500 hover:from-red-500 hover:to-amber-400 flex items-center justify-center text-white shadow-lg shadow-red-600/30 focus:outline-none focus:ring-4 focus:ring-red-500 transition-all active:scale-95 cursor-pointer"
       >
         {isPlaying ? <PauseCircle className="w-8 h-8" /> : <PlayCircle className="w-8 h-8" />}
       </button>
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 mb-1.5">
-          <AudioLines className="w-3.5 h-3.5 text-amber-400" />
-          {label}
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase text-zinc-200 truncate">
+            <Radio className={`w-3.5 h-3.5 shrink-0 ${isPlaying ? 'text-red-500 animate-pulse' : 'text-amber-400'}`} />
+            <span className="truncate">{label}</span>
+          </div>
+          <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30 shrink-0">
+            HD Neural Voice
+          </span>
         </div>
 
-        <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
+        <div className="h-2 w-full bg-zinc-900 border border-zinc-800 rounded-full overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all"
+            className="h-full bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 transition-all"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
 
-        <div className="mt-1 flex items-center justify-between text-[11px] text-zinc-500 font-mono">
+        <div className="mt-1.5 flex items-center justify-between text-[11px] text-zinc-400 font-mono">
           <span>{formatDuration(currentTime)}</span>
           <span className="flex items-center gap-1">
-            <Volume2 className="w-3 h-3" />
+            <Volume2 className="w-3 h-3 text-red-400" />
             {formatDuration(duration)}
           </span>
         </div>

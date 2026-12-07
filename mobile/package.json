@@ -1,8 +1,8 @@
 {
-  "name": "fluxfox-mobile",
-  "description": "FluxFox iOS/Android native wrapper for the FluxFox web app, built with Expo and react-native-webview.",
+  "name": "fluxfox-ios",
+  "description": "FluxFox Native iOS Operator Console, Telephony Line Diagnostics & StoreKit Subscription Manager.",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "index.ts",
   "dependencies": {
     "expo": "~57.0.24",

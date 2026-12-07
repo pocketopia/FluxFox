@@ -58,7 +58,7 @@ export default function App() {
           </div>
           <div className="flex items-center gap-3 text-sm text-zinc-300 bg-zinc-900/70 border border-zinc-800 rounded-lg px-4 py-3">
             <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>$99/mo subscription, billed securely through Stripe</span>
+            <span>Flexible monthly & annual operator plans with instant line activation</span>
           </div>
         </div>
 
