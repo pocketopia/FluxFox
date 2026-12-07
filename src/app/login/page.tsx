@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Mail, User, AlertCircle, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
@@ -46,6 +46,13 @@ export default function LoginPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isAppleLoading, setIsAppleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wasDeleted, setWasDeleted] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('deleted=1')) {
+      setWasDeleted(true);
+    }
+  }, []);
 
   async function establishFirstPartySession(payload: {
     email?: string;
@@ -246,6 +253,21 @@ export default function LoginPage() {
               Sign Up
             </button>
           </div>
+
+          {wasDeleted && (
+            <div
+              id="account-deleted-login-banner"
+              className="mb-6 p-3.5 bg-emerald-950/70 border-2 border-emerald-500 rounded-lg text-xs text-emerald-200 flex items-start gap-2.5"
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-black text-white uppercase tracking-wider">Account Permanently Deleted</p>
+                <p className="mt-0.5 text-emerald-200">
+                  Your FluxFox account and all associated personal data have been permanently erased.
+                </p>
+              </div>
+            </div>
+          )}
 
           {error && (
             <div

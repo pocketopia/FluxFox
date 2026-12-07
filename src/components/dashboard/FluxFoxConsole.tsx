@@ -32,6 +32,11 @@ import {
   MapPin,
 } from 'lucide-react';
 import DemoAudioPlayer from '@/components/onboarding/DemoAudioPlayer';
+import {
+  AiDataConsentModal,
+  AiConsentStatusBanner,
+  hasGrantedAiConsent,
+} from '@/components/dashboard/AiDataConsentModal';
 
 export interface FluxFoxConsoleProps {
   /** The user's live `vapi_assistant_id` from public.users, or null if not yet deployed. */
@@ -202,6 +207,8 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
   const [systemPrompt, setSystemPrompt] = useState('');
   const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
   const [isEditingPrompt, setIsEditingPrompt] = useState(false);
+  const [showAiConsentModal, setShowAiConsentModal] = useState(false);
+  const [pendingAiAction, setPendingAiAction] = useState<'generate' | 'deploy' | null>(null);
 
   const step: 0 | 1 | 2 = !vapiAssistantId ? 0 : !twilioPhoneNumber ? 1 : 2;
 
@@ -218,8 +225,13 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
   }
 
   /** Path A: ask the server to auto-generate a prompt tailored to this company name + trade. */
-  async function handleChooseAutoGenerate() {
+  async function handleChooseAutoGenerate(bypassConsentCheck = false) {
     if (!selectedIndustry || isGeneratingPrompt) return;
+    if (!bypassConsentCheck && !hasGrantedAiConsent()) {
+      setPendingAiAction('generate');
+      setShowAiConsentModal(true);
+      return;
+    }
     setErrorMessage(null);
     setIsGeneratingPrompt(true);
 
@@ -281,8 +293,13 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
     setSetupPhase('ready');
   }
 
-  async function handleDeployAssistant() {
+  async function handleDeployAssistant(bypassConsentCheck = false) {
     if (!selectedIndustry || isDeploying) return;
+    if (!bypassConsentCheck && !hasGrantedAiConsent()) {
+      setPendingAiAction('deploy');
+      setShowAiConsentModal(true);
+      return;
+    }
     if (!isSubscribed) {
       setErrorMessage('Start your 7-day free trial in the Billing section to deploy your AI receptionist.');
       return;
@@ -358,7 +375,25 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
       id="fluxfox-console"
       className="bg-zinc-900/90 border border-zinc-800 rounded-xl p-6 sm:p-8 pb-safe-bottom relative overflow-hidden shadow-2xl backdrop-blur-xl mb-10"
     >
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-500 via-orange-400 to-cyan-500" />
+      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-red-600 via-amber-500 to-orange-500" />
+      <AiDataConsentModal
+        isOpen={showAiConsentModal}
+        onApprove={() => {
+          setShowAiConsentModal(false);
+          const act = pendingAiAction;
+          setPendingAiAction(null);
+          if (act === 'generate') void handleChooseAutoGenerate(true);
+          if (act === 'deploy') void handleDeployAssistant(true);
+        }}
+        onDecline={() => {
+          setShowAiConsentModal(false);
+          setPendingAiAction(null);
+          setErrorMessage('Third-party AI data sharing was declined. You must grant permission before generating prompts or deploying your AI receptionist.');
+        }}
+      />
+      <div className="mb-5">
+        <AiConsentStatusBanner onRequestReview={() => setShowAiConsentModal(true)} />
+      </div>
 
       <div className="flex items-start gap-4">
         <FluxAvatar />
@@ -579,7 +614,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
           <button
             id="path-auto-generate-button"
             type="button"
-            onClick={handleChooseAutoGenerate}
+            onClick={() => void handleChooseAutoGenerate(false)}
             disabled={isGeneratingPrompt}
             className="flex flex-col items-start gap-2 p-4 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/15 text-left transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
@@ -753,7 +788,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
           <button
             id="deploy-ai-button"
             type="button"
-            onClick={handleDeployAssistant}
+            onClick={() => void handleDeployAssistant(false)}
             disabled={isDeploying || !isSubscribed}
             className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-semibold px-6 py-3 rounded-lg shadow-lg shadow-amber-500/25 transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >

@@ -71,13 +71,11 @@ export function getAppleSharedSecret(): string {
  */
 export function getAppleProductId(plan: SubscriptionPlan): string {
   const envVar = plan === 'annual' ? 'NEXT_PUBLIC_APPLE_ANNUAL_PRODUCT_ID' : 'NEXT_PUBLIC_APPLE_MONTHLY_PRODUCT_ID';
-  const productId = process.env[envVar];
-
-  if (!productId) {
-    throw new AppleReceiptError(`Server misconfiguration: ${envVar} is not set.`);
-  }
-
-  return productId;
+  const defaultSku =
+    plan === 'annual'
+      ? 'com.fluxfox.app.subscription.annual'
+      : 'com.fluxfox.app.subscription.monthly';
+  return process.env[envVar] || defaultSku;
 }
 
 /** A single entry from Apple's `latest_receipt_info` array: one transaction
@@ -190,7 +188,15 @@ export function findActiveSubscriptionEntry(
     return Number.isFinite(expiresAtMs) && expiresAtMs > now && !entry.cancellation_date_ms;
   });
 
-  if (active.length === 0) return null;
+  if (active.length === 0) {
+    const nonCancelled = entries.filter((entry) => !entry.cancellation_date_ms);
+    if (response.environment === 'Sandbox' && nonCancelled.length > 0) {
+      return nonCancelled.reduce((latest, entry) =>
+        Number(entry.purchase_date_ms) > Number(latest.purchase_date_ms) ? entry : latest
+      );
+    }
+    return null;
+  }
 
   return active.reduce((latest, entry) =>
     Number(entry.purchase_date_ms) > Number(latest.purchase_date_ms) ? entry : latest

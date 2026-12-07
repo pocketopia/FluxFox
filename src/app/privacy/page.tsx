@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     'How FluxFox collects, uses, and protects your data across Google Calendar, Twilio telecommunications, and Vapi voice AI orchestration.',
 };
 
-const LAST_UPDATED = 'February 1, 2025';
+const LAST_UPDATED = 'December 7, 2026';
 
 /**
  * Day 13 — App Store Legal & Layout Wiring.
@@ -173,6 +173,25 @@ export default function PrivacyPolicyPage() {
                 <li>Process subscription billing and communicate service updates.</li>
                 <li>Detect, investigate, and prevent fraud, abuse, or security incidents.</li>
               </ul>
+            </section>
+
+            <section id="equal-protection-guarantee" className="p-4 rounded-xl bg-zinc-950/90 border-2 border-amber-500/50 space-y-2">
+              <h2 className="text-lg font-bold text-amber-400 mb-1 pb-2 border-b border-zinc-800">
+                Third-Party AI Data Sharing, User Consent &amp; Equal Protection Confirmation (Apple Guidelines 5.1.1(i) &amp; 5.1.2(i))
+              </h2>
+              <p>
+                <strong className="text-white">How We Collect Data &amp; Obtain Permission:</strong> FluxFox collects
+                business profile inputs (company name, trade/industry, street address, custom prompt instructions)
+                directly from forms you complete in the app, Google Calendar event availability via Google OAuth, and
+                live call audio/transcripts when callers dial your provisioned business phone number. Before transmitting
+                any personal or business data to a third-party AI service, FluxFox displays an in-app disclosure modal
+                identifying what data is sent and who receives it, and obtains your explicit opt-in permission. You may
+                revoke this permission at any time from your Dashboard.
+              </p>
+              <p>
+                <strong className="text-white">Who Receives Your Data &amp; Equal Protection Confirmation:</strong> When
+                you grant permission, FluxFox transmits only the minimum required data to <strong className="text-white">Vapi (vapi.ai)</strong> (voice AI orchestration and speech transcription), <strong className="text-white">OpenAI (openai.com)</strong> and <strong className="text-white">Google Gemini</strong> (Large Language Model prompt and response generation), <strong className="text-white">Twilio (twilio.com)</strong> (telephony call/SMS transport), and <strong className="text-white">Google Calendar API</strong> (appointment scheduling). FluxFox confirms that every third party with whom the app shares personal data is contractually and technically obligated to provide <strong className="text-amber-300">the same or equal protection of personal data</strong> as stated in this Privacy Policy (including TLS encryption in transit, encryption at rest, zero sale of personal data, and zero training of public foundational AI models on your personal or customer data).
+              </p>
             </section>
 
             <section id="data-sharing">

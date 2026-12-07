@@ -22,6 +22,7 @@ import {
   Settings,
   CreditCard,
   PhoneCall,
+  Trash2,
 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -193,6 +194,22 @@ export default async function DashboardPage() {
               </span>
             </div>
 
+            <a
+              href="#billing"
+              id="header-billing-cta"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-black text-xs uppercase tracking-wider border border-white/25 shadow"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>IAP Plans</span>
+            </a>
+            <a
+              href="/account/delete"
+              id="header-delete-account-link"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-500/70 text-red-200 font-bold text-xs"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-red-400" />
+              <span>Delete Account</span>
+            </a>
             <form action={handleSignOut}>
               <button
                 id="sign-out-button"
@@ -245,7 +262,15 @@ export default async function DashboardPage() {
               className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent transition-colors whitespace-nowrap"
             >
               <CreditCard className="w-4 h-4 shrink-0" />
-              Billing
+              Billing &amp; IAP Plans
+            </a>
+            <a
+              href="/account/delete"
+              id="nav-link-delete-account"
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold text-red-400 hover:text-white hover:bg-red-950/70 border border-red-500/30 mt-1"
+            >
+              <Trash2 className="w-4 h-4 shrink-0 text-red-500" />
+              Delete Account
             </a>
           </nav>
         </aside>
@@ -617,11 +642,9 @@ export default async function DashboardPage() {
                 </span>
               )}
             </div>
-            {!isSubscribed && (
-              <div className="mt-4">
-                <SubscriptionOffer />
-              </div>
-            )}
+            <div className="mt-4">
+              <SubscriptionOffer />
+            </div>
           </div>
         </section>
 

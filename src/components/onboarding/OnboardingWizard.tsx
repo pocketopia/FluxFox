@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import DemoAudioPlayer from './DemoAudioPlayer';
+import { AiDataConsentModal, AiConsentStatusBanner, hasGrantedAiConsent } from '@/components/dashboard/AiDataConsentModal';
 
 const TOTAL_STEPS = 3;
 
@@ -156,6 +157,7 @@ export default function OnboardingWizard() {
   const [isDeploying, setIsDeploying] = useState(false);
   const [deployError, setDeployError] = useState<string | null>(null);
   const [phoneWarning, setPhoneWarning] = useState<string | null>(null);
+  const [showConsentModal, setShowConsentModal] = useState(false);
 
   // Hydrate from sessionStorage once on mount, then fold in the OAuth
   // callback's `?calendar=connected|error` result (see /auth/callback).
@@ -238,8 +240,12 @@ export default function OnboardingWizard() {
     }
   }
 
-  async function handleDeployAssistant() {
+  async function handleDeployAssistant(bypassConsent = false) {
     if (isDeploying) return;
+    if (!bypassConsent && !hasGrantedAiConsent()) {
+      setShowConsentModal(true);
+      return;
+    }
     setDeployError(null);
     setPhoneWarning(null);
     setIsDeploying(true);
@@ -321,6 +327,17 @@ export default function OnboardingWizard() {
         aria-hidden="true"
       />
 
+      <AiDataConsentModal
+        isOpen={showConsentModal}
+        onApprove={() => {
+          setShowConsentModal(false);
+          void handleDeployAssistant(true);
+        }}
+        onDecline={() => {
+          setShowConsentModal(false);
+          setDeployError('Third-party AI data sharing permission was declined. You must grant permission to deploy your AI receptionist.');
+        }}
+      />
       <div className="relative w-full max-w-lg z-10">
         {/* Brand */}
         <div className="flex flex-col items-center mb-8">
@@ -568,6 +585,9 @@ export default function OnboardingWizard() {
               </p>
 
               <DemoAudioPlayer src="/api/assistant/demo-voice" label="Listen to Demo" />
+              <div className="mt-4">
+                <AiConsentStatusBanner onRequestReview={() => setShowConsentModal(true)} />
+              </div>
 
               <div className="mt-5 flex items-center gap-2 text-xs text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -597,7 +617,7 @@ export default function OnboardingWizard() {
               <button
                 id="deploy-assistant-button"
                 type="button"
-                onClick={handleDeployAssistant}
+                onClick={() => void handleDeployAssistant(false)}
                 disabled={isDeploying}
                 className="mt-7 w-full min-h-[56px] flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold py-4 px-6 rounded-lg transition-all duration-200 shadow-lg shadow-amber-500/25 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer text-base"
               >

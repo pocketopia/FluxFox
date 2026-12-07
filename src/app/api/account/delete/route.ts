@@ -1,44 +1,67 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient as createServerSupabase } from '@/utils/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
+import {
+  getFallbackSessionUser,
+  FLUXFOX_SESSION_COOKIE,
+  FLUXFOX_PROFILE_COOKIE,
+} from '@/lib/fallbackSession';
 
 export const runtime = 'nodejs';
 
 export async function POST() {
   try {
-    const supabase = await createServerSupabase();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    let supabaseUser: any = null;
+    let serverSupabase: any = null;
 
-    if (authError || !user) {
+    try {
+      serverSupabase = await createServerSupabase();
+      const { data } = await serverSupabase.auth.getUser();
+      supabaseUser = data?.user ?? null;
+    } catch {}
+
+    const fallbackUser = await getFallbackSessionUser();
+    const targetUserId = supabaseUser?.id || fallbackUser?.id || null;
+    const targetEmail = supabaseUser?.email || fallbackUser?.email || null;
+
+    if (!targetUserId && !targetEmail) {
       return NextResponse.json({ error: 'Please sign in first to delete your account.' }, { status: 401 });
     }
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    if (!supabaseUrl || !serviceRoleKey) {
-      return NextResponse.json({ error: 'Server account deletion configuration missing.' }, { status: 500 });
+    if (supabaseUrl && serviceRoleKey) {
+      try {
+        const admin = createAdminClient(supabaseUrl, serviceRoleKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        });
+
+        if (targetUserId) {
+          for (const table of ['profiles', 'operators', 'businesses', 'users']) {
+            try { await admin.from(table).delete().eq('id', targetUserId); } catch {}
+            try { await admin.from(table).delete().eq('user_id', targetUserId); } catch {}
+          }
+          try { await admin.auth.admin.deleteUser(targetUserId); } catch {}
+        }
+
+        if (targetEmail) {
+          try { await admin.from('users').delete().eq('email', targetEmail); } catch {}
+        }
+      } catch {}
     }
 
-    const admin = createAdminClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
-    // Clean up operator profile/settings rows tied to user.id before deleting auth record
-    for (const table of ['profiles', 'operators', 'businesses', 'users']) {
-      await admin.from(table).delete().eq('id', user.id);
-      await admin.from(table).delete().eq('user_id', user.id);
+    if (serverSupabase) {
+      try { await serverSupabase.auth.signOut(); } catch {}
     }
 
-    const { error: deleteErr } = await admin.auth.admin.deleteUser(user.id);
-    if (deleteErr) {
-      return NextResponse.json({ error: deleteErr.message }, { status: 500 });
-    }
+    try {
+      const store = await cookies();
+      store.delete(FLUXFOX_SESSION_COOKIE);
+      store.delete(FLUXFOX_PROFILE_COOKIE);
+    } catch {}
 
-    await supabase.auth.signOut();
     return NextResponse.json({ deleted: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to delete account.';

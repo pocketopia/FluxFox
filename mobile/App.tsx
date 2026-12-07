@@ -120,10 +120,7 @@ export default function App() {
   const [phoneFocused, setPhoneFocused] = useState(false);
   const [pingLatencyMs, setPingLatencyMs] = useState<number | null>(null);
   const [pingStatus, setPingStatus] = useState<'idle' | 'checking' | 'online' | 'degraded'>('idle');
-  const [shiftNotes, setShiftNotes] = useState<string[]>([
-    'After-hours emergency dispatch rules armed',
-    'Google Calendar OAuth conflict guard active',
-  ]);
+  const [shiftNotes, setShiftNotes] = useState<string[]>([]);
   const [newRuleText, setNewRuleText] = useState('');
   const [ruleInputFocused, setRuleInputFocused] = useState(false);
 
@@ -292,6 +289,24 @@ export default function App() {
       message: `Need an appointment fast? Call ${cleaned} — our 24/7 FluxFox AI Receptionist books directly onto our live schedule.`,
     });
   }, [testPhoneInput]);
+
+  const handleNativeDirectSubscribe = useCallback(async (plan: 'monthly' | 'annual') => {
+    Vibration.vibrate(20);
+    const sku = APPLE_SUBSCRIPTION_SKUS[plan];
+    pendingPlanRef.current = { plan, supabaseAccessToken: 'cookie_session' };
+    try {
+      await withRetry(
+        'getSubscriptions',
+        () => getSubscriptions({ skus: [sku] }),
+        (products) => Array.isArray(products) && products.length > 0
+      );
+      await requestSubscription({ sku });
+    } catch (err) {
+      pendingPlanRef.current = null;
+      const message = err instanceof Error ? err.message : 'Unable to connect to Apple StoreKit Sandbox.';
+      Alert.alert('Apple StoreKit Notice', message);
+    }
+  }, []);
 
   const handleRestorePurchases = useCallback(async () => {
     Vibration.vibrate(20);
@@ -502,13 +517,32 @@ export default function App() {
               )}
 
               <Pressable
+                onPress={() => void handleNativeDirectSubscribe('monthly')}
+                style={({ pressed }) => [styles.primaryAngryBtn, { marginBottom: 10 }, pressed && styles.btnPressed]}
+              >
+                <Text style={styles.primaryAngryBtnText}>START 7-DAY FREE TRIAL • MONTHLY PLAN (IAP)</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => void handleNativeDirectSubscribe('annual')}
+                style={({ pressed }) => [
+                  styles.primaryAngryBtn,
+                  { marginBottom: 10, backgroundColor: '#b45309', borderColor: '#fbbf24' },
+                  pressed && styles.btnPressed,
+                ]}
+              >
+                <Text style={styles.primaryAngryBtnText}>START 7-DAY FREE TRIAL • ANNUAL PLAN (SAVE 20%)</Text>
+              </Pressable>
+
+              <Pressable
                 onPress={() => {
                   Vibration.vibrate(15);
                   setActiveTab('console');
+                  webViewRef.current?.injectJavaScript("window.location.href = '/dashboard#billing'; true;");
                 }}
-                style={({ pressed }) => [styles.primaryAngryBtn, pressed && styles.btnPressed]}
+                style={({ pressed }) => [styles.secondaryBtn, pressed && styles.btnPressed]}
               >
-                <Text style={styles.primaryAngryBtnText}>OPEN OPERATOR CONSOLE TO MANAGE PLAN</Text>
+                <Text style={styles.secondaryBtnText}>VIEW BILLING SECTION IN OPERATOR CONSOLE</Text>
               </Pressable>
 
               <Pressable
@@ -525,7 +559,7 @@ export default function App() {
                 onPress={() => {
                   Vibration.vibrate(20);
                   setActiveTab('console');
-                  webViewRef.current?.injectJavaScript("window.location.href = '/account/delete'; true;");
+                  webViewRef.current?.injectJavaScript(`window.location.href = '${WEBAPP_URL}/account/delete'; true;`);
                 }}
                 style={({ pressed }) => [
                   styles.secondaryBtn,

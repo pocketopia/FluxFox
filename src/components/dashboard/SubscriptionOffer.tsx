@@ -22,7 +22,10 @@ export default function SubscriptionOffer() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="p-4 rounded-lg bg-zinc-950/70 border border-zinc-800 focus-within:border-red-500 flex flex-col gap-3">
           <div>
-            <p className="text-sm font-bold text-white">FluxFox Pro — Monthly</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-black text-white uppercase tracking-wide">FluxFox Pro — Monthly</p>
+              <span className="px-2 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-red-300 text-[10px] font-bold">In-App Purchase</span>
+            </div>
             <p className="text-xs text-amber-400 font-semibold mt-0.5">{FREE_TRIAL_DAYS}-Day Free Trial</p>
             <p className="text-[11px] text-zinc-500 mt-1">Then renews monthly until cancelled.</p>
           </div>
@@ -31,9 +34,12 @@ export default function SubscriptionOffer() {
 
         <div className="p-4 rounded-lg bg-zinc-950/70 border border-red-500/50 flex flex-col gap-3">
           <div>
-            <p className="text-sm font-bold text-white">
-              FluxFox Pro — Annual <span className="text-emerald-400 text-xs font-semibold ml-1">Save 20%</span>
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-black text-white uppercase tracking-wide">
+                FluxFox Pro — Annual <span className="text-emerald-400 text-xs font-semibold ml-1">Save 20%</span>
+              </p>
+              <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold">In-App Purchase</span>
+            </div>
             <p className="text-xs text-amber-400 font-semibold mt-0.5">{FREE_TRIAL_DAYS}-Day Free Trial</p>
             <p className="text-[11px] text-zinc-500 mt-1">Then renews yearly until cancelled.</p>
           </div>

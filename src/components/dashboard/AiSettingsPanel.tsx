@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Building2, CheckCircle2, CircleAlert, Loader2, MapPin, RotateCcw, Save } from 'lucide-react';
 import { INDUSTRY_OPTIONS } from '@/components/dashboard/FluxFoxConsole';
+import { AiDataConsentModal, hasGrantedAiConsent } from '@/components/dashboard/AiDataConsentModal';
 
 interface BusinessSettings {
   businessName: string;
@@ -30,6 +31,7 @@ export default function AiSettingsPanel({ isDeployed }: { isDeployed: boolean })
   const [isSaving, setIsSaving] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [showConsentModal, setShowConsentModal] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +58,11 @@ export default function AiSettingsPanel({ isDeployed }: { isDeployed: boolean })
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  async function handleSave() {
+  async function handleSave(bypassConsent = false) {
+    if (!bypassConsent && !hasGrantedAiConsent()) {
+      setShowConsentModal(true);
+      return;
+    }
     setMessage(null);
     setIsSaving(true);
     try {
@@ -101,6 +107,17 @@ export default function AiSettingsPanel({ isDeployed }: { isDeployed: boolean })
 
   return (
     <div id="ai-settings-editor" className="mt-6 pt-6 border-t border-zinc-800 space-y-4">
+      <AiDataConsentModal
+        isOpen={showConsentModal}
+        onApprove={() => {
+          setShowConsentModal(false);
+          void handleSave(true);
+        }}
+        onDecline={() => {
+          setShowConsentModal(false);
+          setMessage({ kind: 'error', text: 'Permission is required before syncing your business details and prompt with third-party AI services.' });
+        }}
+      />
       <div>
         <h3 className="text-sm font-bold text-white">Business &amp; Assistant Settings</h3>
         <p className="text-xs text-zinc-500 mt-0.5">
@@ -212,7 +229,7 @@ export default function AiSettingsPanel({ isDeployed }: { isDeployed: boolean })
         <button
           id="ai-settings-save-button"
           type="button"
-          onClick={handleSave}
+          onClick={() => void handleSave(false)}
           disabled={busy}
           className="min-h-[44px] flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-semibold px-6 py-3 rounded-lg shadow-lg shadow-amber-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
