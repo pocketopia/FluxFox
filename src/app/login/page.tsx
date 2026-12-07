@@ -58,6 +58,7 @@ export default function LoginPage() {
     email?: string;
     fullName?: string;
     provider?: 'email' | 'apple' | 'google';
+    mode?: 'signin' | 'signup';
   }) {
     const res = await fetch('/api/auth/session', {
       method: 'POST',
@@ -156,6 +157,7 @@ export default function LoginPage() {
         email: cleanEmail,
         fullName: fullName.trim() || cleanEmail.split('@')[0],
         provider: 'email',
+        mode: authMode,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');

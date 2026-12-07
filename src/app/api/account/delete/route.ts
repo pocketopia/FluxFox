@@ -6,6 +6,7 @@ import {
   getFallbackSessionUser,
   FLUXFOX_SESSION_COOKIE,
   FLUXFOX_PROFILE_COOKIE,
+  FLUXFOX_DELETED_COOKIE,
 } from '@/lib/fallbackSession';
 
 export const runtime = 'nodejs';
@@ -23,7 +24,7 @@ export async function POST() {
 
     const fallbackUser = await getFallbackSessionUser();
     const targetUserId = supabaseUser?.id || fallbackUser?.id || null;
-    const targetEmail = supabaseUser?.email || fallbackUser?.email || null;
+    const targetEmail = (supabaseUser?.email || fallbackUser?.email || '').trim().toLowerCase() || null;
 
     if (!targetUserId && !targetEmail) {
       return NextResponse.json({ error: 'Please sign in first to delete your account.' }, { status: 401 });
@@ -60,9 +61,17 @@ export async function POST() {
       const store = await cookies();
       store.delete(FLUXFOX_SESSION_COOKIE);
       store.delete(FLUXFOX_PROFILE_COOKIE);
+      if (targetEmail) {
+        store.set(FLUXFOX_DELETED_COOKIE, targetEmail, {
+          httpOnly: true,
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 60 * 60 * 24 * 30,
+        });
+      }
     } catch {}
 
-    return NextResponse.json({ deleted: true });
+    return NextResponse.json({ deleted: true, deletedEmail: targetEmail });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to delete account.';
     return NextResponse.json({ error: message }, { status: 500 });

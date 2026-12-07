@@ -208,12 +208,17 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
   const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
   const [isEditingPrompt, setIsEditingPrompt] = useState(false);
   const [showAiConsentModal, setShowAiConsentModal] = useState(false);
-  const [pendingAiAction, setPendingAiAction] = useState<'generate' | 'deploy' | null>(null);
+  const [pendingAiAction, setPendingAiAction] = useState<'industry' | 'generate' | 'deploy' | null>(null);
 
   const step: 0 | 1 | 2 = !vapiAssistantId ? 0 : !twilioPhoneNumber ? 1 : 2;
 
-  function handleIndustryContinue() {
+  function handleIndustryContinue(bypassConsentCheck = false) {
     if (!selectedIndustry) return;
+    if (!bypassConsentCheck && !hasGrantedAiConsent()) {
+      setPendingAiAction('industry');
+      setShowAiConsentModal(true);
+      return;
+    }
     setErrorMessage(null);
     setSetupPhase('company');
   }
@@ -382,6 +387,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
           setShowAiConsentModal(false);
           const act = pendingAiAction;
           setPendingAiAction(null);
+          if (act === 'industry') handleIndustryContinue(true);
           if (act === 'generate') void handleChooseAutoGenerate(true);
           if (act === 'deploy') void handleDeployAssistant(true);
         }}
@@ -533,7 +539,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
           <button
             id="industry-continue-button"
             type="button"
-            onClick={handleIndustryContinue}
+            onClick={() => handleIndustryContinue(false)}
             disabled={!selectedIndustry}
             className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-semibold px-6 py-3 rounded-lg shadow-lg shadow-amber-500/25 transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >

@@ -199,7 +199,14 @@ export default function App() {
         }
 
         await finishTransaction({ purchase });
-        postResultToWebView(webViewRef, { type: 'PURCHASE_RESULT', success: true, plan });
+        postResultToWebView(webViewRef, {
+          type: 'PURCHASE_RESULT',
+          success: true,
+          plan,
+          receiptData: purchase.transactionReceipt,
+          productId: purchase.productId,
+        });
+        setActiveTab('console');
         Alert.alert('Subscription Active', 'Your FluxFox receptionist membership is now active.');
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to verify your Apple purchase.';

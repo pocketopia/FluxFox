@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 
 export const FLUXFOX_SESSION_COOKIE = 'fluxfox_session_v1';
 export const FLUXFOX_PROFILE_COOKIE = 'fluxfox_profile_v1';
+export const FLUXFOX_DELETED_COOKIE = 'fluxfox_deleted_v1';
 
 export interface FallbackUserSession {
   id: string;

@@ -1,3 +1,6 @@
+import { cookies } from 'next/headers';
+import { getFallbackSessionUser, getFallbackUserProfile, FLUXFOX_PROFILE_COOKIE } from '@/lib/fallbackSession';
+import { isSubscriptionActive } from '@/lib/subscription';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
 import { deployVapiAssistant, VapiApiError } from '@/lib/vapi';
@@ -62,14 +65,26 @@ export async function POST(request: Request): Promise<NextResponse<DeploySuccess
     error: authError,
   } = await supabase.auth.getUser();
 
-  if (authError || !user) {
-    return NextResponse.json({ error: 'No authenticated Supabase session was found.' }, { status: 401 });
+  const fbUser = (!user || authError) ? await getFallbackSessionUser() : null;
+  if ((authError || !user) && !fbUser) {
+    return NextResponse.json({ error: 'No authenticated session was found.' }, { status: 401 });
   }
 
-  // PAYWALL: deploying a live assistant requires an active subscription or
-  // 7-day free trial. (The interactive Test Demo is never gated.)
-  const paywall = await requireActiveSubscription(supabase, user.id);
-  if (paywall) return paywall;
+  if (user) {
+    const paywall = await requireActiveSubscription(supabase, user.id);
+    if (paywall) return paywall;
+  } else if (fbUser) {
+    const fbProf = await getFallbackUserProfile(fbUser);
+    if (!isSubscriptionActive(fbProf.subscription_status)) {
+      return NextResponse.json(
+        {
+          error: 'An active subscription or 7-day free trial is required to go live. Start your free trial from the Billing section.',
+          code: 'SUBSCRIPTION_REQUIRED',
+        },
+        { status: 402 }
+      );
+    }
+  }
 
   let body: DeployRequestBody;
   try {
@@ -119,12 +134,32 @@ export async function POST(request: Request): Promise<NextResponse<DeploySuccess
     return NextResponse.json({ error: 'Failed to deploy the Vapi assistant.' }, { status: 500 });
   }
 
+  if (!user && fbUser) {
+    const fbProf = await getFallbackUserProfile(fbUser);
+    const nextProf = {
+      ...fbProf,
+      vapi_assistant_id: assistant.id,
+      business_name: resolvedCompanyName?.trim() || null,
+      business_industry: industry.trim(),
+      business_address: resolvedAddress ?? null,
+      vapi_system_prompt: resolvedSystemPrompt ?? null,
+    };
+    const store = await cookies();
+    store.set(
+      FLUXFOX_PROFILE_COOKIE,
+      Buffer.from(JSON.stringify(nextProf), 'utf-8').toString('base64url'),
+      { httpOnly: true, path: '/', sameSite: 'lax', maxAge: 60 * 60 * 24 * 30 }
+    );
+    return NextResponse.json(
+      { deployed: true, vapiAssistantId: assistant.id, assistantName: assistant.name },
+      { status: 200 }
+    );
+  }
+
   const { error: updateError } = await supabase
     .from('users')
     .update({
       vapi_assistant_id: assistant.id,
-      // Persist the editable business profile so the dashboard's AI Settings
-      // panel (/api/assistant/settings) can show / edit / reset it later.
       business_name: resolvedCompanyName?.trim() || null,
       business_industry: industry.trim(),
       business_address: resolvedAddress ?? null,

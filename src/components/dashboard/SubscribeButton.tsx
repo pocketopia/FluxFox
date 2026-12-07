@@ -18,6 +18,8 @@ interface PurchaseResultMessage {
   type: 'PURCHASE_RESULT';
   success: boolean;
   plan?: SubscriptionPlan;
+  receiptData?: string;
+  productId?: string;
   error?: string;
 }
 
@@ -64,7 +66,26 @@ export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
 
       if (parsed.success) {
         setErrorMessage(null);
-        router.refresh();
+        if (parsed.receiptData) {
+          fetch('/api/apple/verify-receipt', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer cookie_session',
+            },
+            body: JSON.stringify({
+              receiptData: parsed.receiptData,
+              productId: parsed.productId,
+              plan: parsed.plan || plan,
+            }),
+          })
+            .catch(() => null)
+            .finally(() => {
+              router.refresh();
+            });
+        } else {
+          router.refresh();
+        }
       } else {
         setErrorMessage(parsed.error || 'Your Apple purchase could not be completed.');
       }
