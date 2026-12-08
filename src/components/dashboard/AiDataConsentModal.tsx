@@ -1,20 +1,27 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ShieldAlert, CheckCircle2, Lock, ExternalLink, XCircle } from 'lucide-react';
 
 export const AI_CONSENT_STORAGE_KEY = 'fluxfox_ai_data_consent_v1';
 
+let memoryAiConsentGranted = false;
+
 export function hasGrantedAiConsent(): boolean {
+  if (memoryAiConsentGranted) return true;
   if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem(AI_CONSENT_STORAGE_KEY) === 'granted';
+    const granted = window.localStorage.getItem(AI_CONSENT_STORAGE_KEY) === 'granted';
+    if (granted) memoryAiConsentGranted = true;
+    return granted;
   } catch {
-    return false;
+    return memoryAiConsentGranted;
   }
 }
 
 export function setAiConsentState(granted: boolean): void {
+  memoryAiConsentGranted = granted;
   if (typeof window === 'undefined') return;
   try {
     if (granted) {
@@ -22,6 +29,8 @@ export function setAiConsentState(granted: boolean): void {
     } else {
       window.localStorage.removeItem(AI_CONSENT_STORAGE_KEY);
     }
+  } catch {}
+  try {
     window.dispatchEvent(new CustomEvent('fluxfox-ai-consent-updated', { detail: { granted } }));
   } catch {}
 }
@@ -34,43 +43,65 @@ export interface AiDataConsentModalProps {
 
 export function AiDataConsentModal({ isOpen, onApprove, onDecline }: AiDataConsentModalProps) {
   const [checked, setChecked] = useState(true);
+  const [mounted, setMounted] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  return (
+  useEffect(() => {
+    if (isOpen) {
+      setChecked(true);
+    }
+  }, [isOpen]);
+
+  if (!isOpen || !mounted) return null;
+
+  const handleApproveClick = () => {
+    if (!checked) return;
+    setAiConsentState(true);
+    onApprove();
+  };
+
+  const handleDeclineClick = () => {
+    setAiConsentState(false);
+    onDecline();
+  };
+
+  const modalNode = (
     <div
       id="ai-data-consent-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-consent-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-md overflow-y-auto"
     >
-      <div className="max-w-lg w-full bg-zinc-950 border-2 border-red-600 shadow-[0_0_45px_rgba(239,68,68,0.35)] rounded-2xl p-6 space-y-4 text-zinc-100 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-start gap-3 border-b border-zinc-800 pb-3">
-          <div className="p-2.5 rounded-xl bg-red-600/20 border border-red-500/50 text-red-400 shrink-0">
+      <div className="max-w-lg w-full bg-zinc-950 border-2 border-red-600 shadow-[0_0_55px_rgba(239,68,68,0.4)] rounded-2xl p-5 sm:p-7 space-y-5 text-zinc-100 max-h-[88vh] overflow-y-auto my-auto">
+        <div className="flex items-start gap-3.5 border-b border-zinc-800 pb-4">
+          <div className="p-3 rounded-xl bg-red-600/20 border border-red-500/50 text-red-400 shrink-0">
             <ShieldAlert className="w-6 h-6" />
           </div>
-          <div>
-            <span className="px-2 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-red-300 text-[10px] font-black uppercase tracking-widest">
-              Permission Required Before AI Processing
+          <div className="min-w-0 space-y-1.5">
+            <span className="inline-block px-2.5 py-1 rounded-md bg-red-500/20 border border-red-500/40 text-red-300 text-[10px] font-black uppercase tracking-widest">
+              Permission Required
             </span>
-            <h2 id="ai-consent-title" className="text-lg font-black text-white mt-1">
+            <h2 id="ai-consent-title" className="text-lg sm:text-xl font-black text-white leading-snug">
               Third-Party AI Data Sharing &amp; Permission
             </h2>
           </div>
         </div>
 
-        <p className="text-xs text-zinc-300 leading-relaxed">
+        <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
           Before FluxFox generates your AI receptionist prompt or deploys your live voice assistant, please review and
           authorize how your data is transmitted to our third-party AI and telephony processors:
         </p>
 
-        <div className="space-y-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-zinc-900/90 border border-red-500/40 space-y-1.5">
+        <div className="space-y-3.5 text-xs">
+          <div className="p-4 rounded-xl bg-zinc-900/90 border border-red-500/40 space-y-2">
             <p className="font-black text-amber-400 uppercase tracking-wider text-[11px]">
               1. What Data Will Be Sent
             </p>
-            <ul className="list-disc list-inside space-y-1 text-zinc-300">
+            <ul className="list-disc list-outside pl-4 space-y-1.5 text-zinc-300 leading-relaxed">
               <li>
                 <strong className="text-white">Business Profile Inputs:</strong> Your company name, trade/industry,
                 optional business street address, and custom system prompt instructions.
@@ -86,11 +117,11 @@ export function AiDataConsentModal({ isOpen, onApprove, onDecline }: AiDataConse
             </ul>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-900/90 border border-amber-500/40 space-y-1.5">
+          <div className="p-4 rounded-xl bg-zinc-900/90 border border-amber-500/40 space-y-2">
             <p className="font-black text-amber-400 uppercase tracking-wider text-[11px]">
               2. Who Your Data Is Sent To (Third-Party AI &amp; Subprocessors)
             </p>
-            <ul className="list-disc list-inside space-y-1 text-zinc-300">
+            <ul className="list-disc list-outside pl-4 space-y-1.5 text-zinc-300 leading-relaxed">
               <li>
                 <strong className="text-white">Vapi (vapi.ai):</strong> Real-time voice AI orchestration, speech-to-text
                 transcription, and neural voice synthesis.
@@ -110,7 +141,7 @@ export function AiDataConsentModal({ isOpen, onApprove, onDecline }: AiDataConse
             </ul>
           </div>
 
-          <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-[11px] text-zinc-400 leading-relaxed">
+          <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 text-[11px] text-zinc-400 leading-relaxed">
             <strong className="text-zinc-200">Equal Data Protection Guarantee:</strong> All third-party AI providers
             listed above are contractually and technically bound to provide the same or equal protection of your
             personal data as FluxFox. Your data is encrypted in transit (TLS), is never sold, and is never used to
@@ -122,50 +153,49 @@ export function AiDataConsentModal({ isOpen, onApprove, onDecline }: AiDataConse
           </div>
         </div>
 
-        <label className="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-900 border border-zinc-700 cursor-pointer select-none">
+        <label
+          htmlFor="ai-consent-checkbox"
+          className="flex items-start gap-3 p-4 rounded-xl bg-zinc-900 border border-zinc-700 cursor-pointer select-none"
+        >
           <input
             id="ai-consent-checkbox"
             type="checkbox"
             checked={checked}
             onChange={(e) => setChecked(e.target.checked)}
-            className="mt-0.5 w-4 h-4 accent-red-600 rounded"
+            className="mt-0.5 w-5 h-5 accent-red-600 rounded shrink-0"
           />
-          <span className="text-xs text-zinc-200 font-medium leading-snug">
+          <span className="text-xs sm:text-sm text-zinc-200 font-medium leading-relaxed">
             I understand what data is sent and who receives it, and I give my permission for FluxFox to share this data
             with Vapi, OpenAI, Google Gemini, Twilio, and Google Calendar to operate my AI receptionist.
           </span>
         </label>
 
-        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <div className="flex flex-col sm:flex-row gap-3 pt-1">
           <button
             id="ai-consent-approve-button"
             type="button"
             disabled={!checked}
-            onClick={() => {
-              setAiConsentState(true);
-              onApprove();
-            }}
-            className="flex-1 min-h-[46px] flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 disabled:opacity-40 text-white font-black text-xs uppercase tracking-wider border border-white/30 shadow-lg cursor-pointer"
+            onClick={handleApproveClick}
+            className="flex-1 min-h-[52px] px-5 py-3 flex items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 active:scale-[0.99] disabled:opacity-40 text-white font-black text-xs sm:text-sm uppercase tracking-wider border border-white/30 shadow-lg cursor-pointer touch-manipulation"
           >
-            <CheckCircle2 className="w-4 h-4" />
-            I Consent &amp; Allow AI Data Sharing
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>I Consent &amp; Allow AI Sharing</span>
           </button>
           <button
             id="ai-consent-decline-button"
             type="button"
-            onClick={() => {
-              setAiConsentState(false);
-              onDecline();
-            }}
-            className="min-h-[46px] px-4 flex items-center justify-center gap-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs uppercase tracking-wider cursor-pointer"
+            onClick={handleDeclineClick}
+            className="min-h-[52px] px-5 py-3 flex items-center justify-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 active:scale-[0.99] border border-zinc-700 text-zinc-300 font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer touch-manipulation"
           >
-            <XCircle className="w-4 h-4 text-red-400" />
-            Decline
+            <XCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>Decline</span>
           </button>
         </div>
       </div>
     </div>
   );
+
+  return createPortal(modalNode, document.body);
 }
 
 export function AiConsentStatusBanner({ onRequestReview }: { onRequestReview: () => void }) {
@@ -185,37 +215,38 @@ export function AiConsentStatusBanner({ onRequestReview }: { onRequestReview: ()
   return (
     <div
       id="ai-consent-status-bar"
-      className={`w-full max-w-full overflow-hidden p-3.5 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+      className={`w-full max-w-full overflow-hidden p-4 sm:p-5 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs ${
         granted
           ? 'bg-zinc-950/90 border-emerald-500/50 text-zinc-200'
           : 'bg-red-950/40 border-red-500/80 text-zinc-100'
       }`}
     >
-      <div className="flex items-start gap-2.5 min-w-0">
+      <div className="flex items-start gap-3 min-w-0">
         {granted ? (
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
         ) : (
-          <Lock className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <Lock className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
         )}
-        <div>
-          <p className="font-bold text-white">
-            Third-Party AI Data Sharing Permission:{' '}
+        <div className="space-y-1 min-w-0">
+          <p className="font-bold text-white leading-snug">
+            Third-Party AI Data Sharing:{' '}
             <span className={granted ? 'text-emerald-400' : 'text-amber-400'}>
-              {granted ? 'GRANTED (Vapi, OpenAI, Google Gemini & Twilio)' : 'PERMISSION REQUIRED BEFORE AI USE'}
+              {granted ? 'PERMISSION GRANTED' : 'PERMISSION REQUIRED'}
             </span>
           </p>
-          <p className="text-[11px] text-zinc-400 mt-0.5">
-            Discloses what business &amp; caller data is sent to Vapi, OpenAI, Google Gemini, and Twilio before AI
-            processing.
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            {granted
+              ? 'Authorized to share required business & call data with Vapi, OpenAI, Google Gemini, Twilio, and Google Calendar.'
+              : 'Review what business & caller data is transmitted to Vapi, OpenAI, Google Gemini, and Twilio before AI processing.'}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onRequestReview}
-          className="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-amber-500/60 text-amber-300 font-bold text-[11px] uppercase tracking-wider cursor-pointer"
+          className="min-h-[42px] px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-500/60 text-amber-300 font-bold text-xs uppercase tracking-wider cursor-pointer touch-manipulation"
         >
           {granted ? 'Review Disclosure' : 'Review & Grant Permission'}
         </button>
@@ -223,7 +254,7 @@ export function AiConsentStatusBanner({ onRequestReview }: { onRequestReview: ()
           <button
             type="button"
             onClick={() => setAiConsentState(false)}
-            className="px-3 py-2 rounded-lg bg-red-950/70 hover:bg-red-900/70 border border-red-500/60 text-red-200 font-bold text-[11px] uppercase tracking-wider cursor-pointer"
+            className="min-h-[42px] px-4 py-2.5 rounded-xl bg-red-950/70 hover:bg-red-900/70 border border-red-500/60 text-red-200 font-bold text-xs uppercase tracking-wider cursor-pointer touch-manipulation"
           >
             Revoke
           </button>

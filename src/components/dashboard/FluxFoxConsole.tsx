@@ -378,7 +378,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
   return (
     <section
       id="fluxfox-console"
-      className="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 sm:p-8 pb-safe-bottom relative overflow-hidden shadow-2xl backdrop-blur-xl mb-10"
+      className="w-full max-w-full bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 sm:p-8 pb-safe-bottom relative overflow-hidden shadow-2xl backdrop-blur-xl mb-10"
     >
       <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-red-600 via-amber-500 to-orange-500" />
       <AiDataConsentModal
@@ -397,7 +397,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
           setErrorMessage('Third-party AI data sharing was declined. You must grant permission before generating prompts or deploying your AI receptionist.');
         }}
       />
-      <div className="mb-5">
+      <div className="mb-6">
         <AiConsentStatusBanner onRequestReview={() => setShowAiConsentModal(true)} />
       </div>
 
@@ -515,7 +515,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
 
       {step === 0 && setupPhase === 'industry' && (
         <div className="mt-5 ml-0 sm:ml-[60px]">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
             {INDUSTRY_OPTIONS.map(({ value, label, icon: Icon }) => {
               const isSelected = selectedIndustry === value;
               return (
@@ -523,7 +523,7 @@ export default function FluxFoxConsole({ vapiAssistantId, twilioPhoneNumber, isS
                   key={value}
                   type="button"
                   onClick={() => setSelectedIndustry(value)}
-                  className={`flex flex-col items-center justify-center gap-1.5 min-h-[44px] px-2 py-3 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                  className={`flex flex-col items-center justify-center gap-2 min-h-[68px] px-3 py-3.5 rounded-xl border text-xs font-semibold text-center leading-snug transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                     isSelected
                       ? 'bg-amber-500/15 border-amber-500/60 text-amber-300'
                       : 'bg-zinc-950/70 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
