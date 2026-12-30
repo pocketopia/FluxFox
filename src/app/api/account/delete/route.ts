@@ -13,8 +13,8 @@ export const runtime = 'nodejs';
 
 export async function POST() {
   try {
-    let supabaseUser: any = null;
-    let serverSupabase: any = null;
+    let supabaseUser: { id?: string; email?: string } | null = null;
+    let serverSupabase: Awaited<ReturnType<typeof createServerSupabase>> | null = null;
 
     try {
       serverSupabase = await createServerSupabase();
@@ -39,12 +39,23 @@ export async function POST() {
           auth: { autoRefreshToken: false, persistSession: false },
         });
 
-        if (targetUserId) {
+        let resolvedAuthId = supabaseUser?.id || null;
+        if (!resolvedAuthId && targetEmail) {
+          try {
+            const { data: listed, error: listErr } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+            const usersList: Array<{ id?: string; email?: string }> = !listErr && listed?.users ? listed.users : [];
+            const matched = usersList.find((u) => u.email?.toLowerCase() === targetEmail);
+            if (matched?.id) resolvedAuthId = matched.id;
+          } catch {}
+        }
+
+        const idsToPurge = Array.from(new Set([targetUserId, resolvedAuthId].filter(Boolean) as string[]));
+        for (const uid of idsToPurge) {
           for (const table of ['profiles', 'operators', 'businesses', 'users']) {
-            try { await admin.from(table).delete().eq('id', targetUserId); } catch {}
-            try { await admin.from(table).delete().eq('user_id', targetUserId); } catch {}
+            try { await admin.from(table).delete().eq('id', uid); } catch {}
+            try { await admin.from(table).delete().eq('user_id', uid); } catch {}
           }
-          try { await admin.auth.admin.deleteUser(targetUserId); } catch {}
+          try { await admin.auth.admin.deleteUser(uid); } catch {}
         }
 
         if (targetEmail) {

@@ -150,7 +150,7 @@ test.describe('FluxFox Apple App Review & Core Operator Audit', () => {
   });
 
   test('4. Guideline 5.1.1(v): Self-Serve Sign Up, In-App Account Deletion & Deleted Re-SignIn Block', async ({ page }) => {
-    const qaEmail = `qa.delete.${Date.now()}@fluxfox.test`;
+    const qaEmail = `qa.delete.${Date.now()}@fluxfox.app`;
 
     await openHydratedLogin(page);
     await page.locator('#tab-signup').click();

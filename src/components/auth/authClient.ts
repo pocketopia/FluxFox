@@ -7,7 +7,9 @@ export interface EmailAuthInput {
   fullName?: string;
 }
 
-async function establishFirstPartySession(payload: EmailAuthInput): Promise<void> {
+async function establishFirstPartySession(
+  payload: EmailAuthInput & { supabaseRejected?: boolean }
+): Promise<void> {
   const res = await fetch('/api/auth/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -22,12 +24,12 @@ async function establishFirstPartySession(payload: EmailAuthInput): Promise<void
 export async function authenticateWithEmail(input: EmailAuthInput): Promise<void> {
   const cleanEmail = input.email.trim();
   const displayName = (input.fullName || '').trim() || cleanEmail.split('@')[0];
-  let explicitCredentialFailure: string | null = null;
+  let supabaseRejected = false;
 
   try {
     const supabase = createClient();
     const timeoutPromise = new Promise<{ error: { message: string } }>((resolve) =>
-      setTimeout(() => resolve({ error: { message: '__SUPABASE_TIMEOUT__' } }), 2500)
+      setTimeout(() => resolve({ error: { message: '__SUPABASE_TIMEOUT__' } }), 3500)
     );
 
     if (input.mode === 'signup') {
@@ -39,12 +41,21 @@ export async function authenticateWithEmail(input: EmailAuthInput): Promise<void
         }),
         timeoutPromise,
       ]);
-      if (!signUpRes.error && (signUpRes as { data?: { session?: unknown } }).data?.session) {
-        return;
-      }
       const msg = signUpRes.error?.message || '';
-      if (/user already registered|password should be at least|weak password/i.test(msg)) {
-        explicitCredentialFailure = msg;
+      if (/user already registered/i.test(msg)) {
+        throw new Error('An account with this email already exists. Please sign in.');
+      }
+      if (/password should be at least|weak password/i.test(msg)) {
+        throw new Error(msg);
+      }
+      if (!signUpRes.error && (signUpRes as { data?: { session?: unknown } }).data?.session) {
+        await establishFirstPartySession({
+          mode: 'signup',
+          email: cleanEmail,
+          password: input.password,
+          fullName: displayName,
+        }).catch(() => null);
+        return;
       }
     } else {
       const signInRes = await Promise.race([
@@ -55,16 +66,14 @@ export async function authenticateWithEmail(input: EmailAuthInput): Promise<void
         return;
       }
       const msg = signInRes.error?.message || '';
-      if (/invalid login credentials|email not confirmed|invalid email or password/i.test(msg)) {
-        explicitCredentialFailure = 'Invalid email or password.';
+      if (/invalid login credentials|invalid email or password/i.test(msg)) {
+        supabaseRejected = true;
       }
     }
-  } catch {
-    // Supabase unreachable/paused; fall through to server-verified first-party session
-  }
-
-  if (explicitCredentialFailure) {
-    throw new Error(explicitCredentialFailure);
+  } catch (err) {
+    if (err instanceof Error && /already exists|password/i.test(err.message)) {
+      throw err;
+    }
   }
 
   await establishFirstPartySession({
@@ -72,5 +81,6 @@ export async function authenticateWithEmail(input: EmailAuthInput): Promise<void
     email: cleanEmail,
     password: input.password,
     fullName: displayName,
+    supabaseRejected,
   });
 }

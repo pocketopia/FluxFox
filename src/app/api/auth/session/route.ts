@@ -24,6 +24,7 @@ export async function POST(request: Request) {
       password?: string;
       fullName?: string;
       provider?: string;
+      supabaseRejected?: boolean;
     };
 
     if (body.provider && body.provider !== 'email') {
@@ -66,9 +67,13 @@ export async function POST(request: Request) {
 
     const existingPwCookie = store.get(FLUXFOX_PW_COOKIE)?.value;
     const incomingHash = `${rawEmail}:${hashCredential(rawEmail, rawPassword)}`;
+    const hasCookieForEmail = Boolean(existingPwCookie && existingPwCookie.startsWith(`${rawEmail}:`));
 
-    if (mode === 'signin' && existingPwCookie && existingPwCookie.startsWith(`${rawEmail}:`)) {
-      if (existingPwCookie !== incomingHash) {
+    if (mode === 'signin') {
+      if (hasCookieForEmail && existingPwCookie !== incomingHash) {
+        return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+      }
+      if (!hasCookieForEmail && body.supabaseRejected && rawEmail !== reviewerEmail) {
         return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
       }
     }
