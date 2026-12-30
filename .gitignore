@@ -9,3 +9,5 @@ coverage/
 !.env.example
 tsconfig.tsbuildinfo
 .vercel
+test-results/
+playwright-report/

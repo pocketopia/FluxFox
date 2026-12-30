@@ -92,7 +92,6 @@ export async function POST(
   }
 
   const activeEntry = findActiveSubscriptionEntry(appleResponse);
-
   if (!activeEntry) {
     return NextResponse.json(
       { error: 'Apple verified the receipt, but it contains no currently-active FluxFox subscription.' },
@@ -109,7 +108,7 @@ export async function POST(
 
   if (serviceSupabase && userId) {
     try {
-      await serviceSupabase
+      const { error: fullErr } = await serviceSupabase
         .from('users')
         .update({
           subscription_status: 'active',
@@ -117,6 +116,9 @@ export async function POST(
           apple_product_id: activeEntry.product_id,
         })
         .eq('id', userId);
+      if (fullErr) {
+        await serviceSupabase.from('users').update({ subscription_status: 'active' }).eq('id', userId);
+      }
     } catch {}
   }
 

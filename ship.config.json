@@ -1,0 +1,35 @@
+{
+  "projectName": "fluxfox-autonomous-receptionist",
+  "devServerUrl": "http://localhost:3002",
+  "buildCommand": "npm run build:next",
+  "devCommand": "npm run start:next",
+  "hasCapacitorIos": false,
+  "requiredEnvKeys": [
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+    "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY",
+    "NEXT_PUBLIC_STRIPE_MONTHLY_PRICE_ID",
+    "NEXT_PUBLIC_STRIPE_ANNUAL_PRICE_ID"
+  ],
+  "backendHealthEndpoints": [],
+  "forbiddenMockPatterns": [
+    "Lorem Ipsum",
+    "TODO_REPLACE",
+    "example.com",
+    "apple.id@privaterelay.appleid.com",
+    "google.account@gmail.com",
+    "apple.user@privaterelay.appleid.com",
+    "google.user@gmail.com"
+  ],
+  "scanDirectories": [
+    "src"
+  ],
+  "iosBundleMustContain": [],
+  "iosBundleMustNotContain": [],
+  "criticalRoutes": [
+    "/login",
+    "/privacy",
+    "/terms",
+    "/account/delete"
+  ]
+}

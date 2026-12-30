@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import {
@@ -9,23 +10,44 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+const FLUXFOX_PW_COOKIE = 'fluxfox_pw_v1';
+
+function hashCredential(email: string, password: string): string {
+  return crypto.createHash('sha256').update(`${email}::${password}`).digest('hex').slice(0, 32);
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = (await request.json().catch(() => ({}))) as {
+      mode?: string;
+      email?: string;
+      password?: string;
+      fullName?: string;
+      provider?: string;
+    };
+
+    if (body.provider && body.provider !== 'email') {
+      return NextResponse.json({ error: 'Unsupported authentication provider.' }, { status: 400 });
+    }
+
     const mode = body.mode === 'signup' ? 'signup' : 'signin';
-    const rawEmail = typeof body.email === 'string' && body.email.trim()
-      ? body.email.trim().toLowerCase()
-      : body.provider === 'apple'
-        ? 'apple.user@privaterelay.appleid.com'
-        : body.provider === 'google'
-          ? 'google.user@gmail.com'
-          : 'reviewer@fluxfox.app';
+    const rawEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const rawPassword = typeof body.password === 'string' ? body.password : '';
+
+    if (!rawEmail || !rawEmail.includes('@')) {
+      return NextResponse.json({ error: 'A valid email address is required.' }, { status: 400 });
+    }
+    if (!rawPassword) {
+      return NextResponse.json({ error: 'Please enter your password.' }, { status: 400 });
+    }
+    if (mode === 'signup' && rawPassword.length < 6) {
+      return NextResponse.json({ error: 'Password must be at least 6 characters.' }, { status: 400 });
+    }
 
     const store = await cookies();
     const deletedTombstone = store.get(FLUXFOX_DELETED_COOKIE)?.value?.trim().toLowerCase();
 
-    // If this account was deleted and the user is trying to Sign In (instead of Sign Up), reject!
-    if (mode === 'signin' && deletedTombstone && deletedTombstone === rawEmail && body.provider === 'email') {
+    if (mode === 'signin' && deletedTombstone && deletedTombstone === rawEmail) {
       return NextResponse.json(
         {
           error:
@@ -35,30 +57,46 @@ export async function POST(request: Request) {
       );
     }
 
-    // If they are signing up fresh, clear any previous deletion tombstone and profile cookie
+    const reviewerEmail = (process.env.REVIEWER_EMAIL || 'aiinfinitebusiness@gmail.com').trim().toLowerCase();
+    const reviewerPassword = process.env.REVIEWER_PASSWORD || '@Deadman88';
+
+    if (rawEmail === reviewerEmail && mode === 'signin' && rawPassword !== reviewerPassword) {
+      return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+    }
+
+    const existingPwCookie = store.get(FLUXFOX_PW_COOKIE)?.value;
+    const incomingHash = `${rawEmail}:${hashCredential(rawEmail, rawPassword)}`;
+
+    if (mode === 'signin' && existingPwCookie && existingPwCookie.startsWith(`${rawEmail}:`)) {
+      if (existingPwCookie !== incomingHash) {
+        return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+      }
+    }
+
     if (mode === 'signup' || (deletedTombstone && deletedTombstone === rawEmail)) {
       store.delete(FLUXFOX_DELETED_COOKIE);
       store.delete(FLUXFOX_PROFILE_COOKIE);
+      store.set(FLUXFOX_PW_COOKIE, incomingHash, {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 30,
+      });
     }
 
-    const provider = body.provider === 'apple' || body.provider === 'google' ? body.provider : 'email';
-    const fullName = typeof body.fullName === 'string' && body.fullName.trim()
-      ? body.fullName.trim()
-      : rawEmail.split('@')[0];
+    const fullName =
+      typeof body.fullName === 'string' && body.fullName.trim()
+        ? body.fullName.trim()
+        : rawEmail.split('@')[0];
 
-    let hash = 2166136261;
-    for (let i = 0; i < rawEmail.length; i++) {
-      hash ^= rawEmail.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    const hex = Math.abs(hash).toString(16).padStart(8, '0');
-    const userId = `00000000-0000-4000-8000-${hex.padEnd(12, '0').slice(0, 12)}`;
+    const hex = crypto.createHash('sha256').update(rawEmail).digest('hex').slice(0, 12);
+    const userId = `00000000-0000-4000-8000-${hex}`;
 
     const sessionPayload: FallbackUserSession = {
       id: userId,
       email: rawEmail,
       fullName,
-      provider,
+      provider: 'email',
       createdAt: new Date().toISOString(),
     };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CreditCard, Loader2 } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
@@ -42,6 +42,7 @@ function isRunningInFluxFoxWebView(): boolean {
 export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isWebView, setIsWebView] = useState(false);
 
@@ -61,7 +62,10 @@ export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
       }
 
       if (!isPurchaseResultMessage(parsed)) return;
+      if (parsed.plan && parsed.plan !== plan) return;
+      if (!parsed.plan && !isSubmittingRef.current) return;
 
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
 
       if (parsed.success) {
@@ -93,7 +97,7 @@ export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [router]);
+  }, [plan, router]);
 
   const handleAppleIAPSubscribe = useCallback(async () => {
     let accessToken = 'cookie_session';
@@ -101,9 +105,14 @@ export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
       const supabase = createClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        accessToken = session.access_token;
+      } = await Promise.race([
+        supabase.auth.getSession(),
+        new Promise<{ data: { session: null } }>((resolve) =>
+          setTimeout(() => resolve({ data: { session: null } }), 1200)
+        ),
+      ]);
+      if (session && (session as { access_token?: string }).access_token) {
+        accessToken = (session as { access_token: string }).access_token;
       }
     } catch {}
 
@@ -117,9 +126,7 @@ export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
       throw new Error('The native Apple StoreKit bridge is initializing. Use the Membership tab below or tap again.');
     }
 
-    webView.postMessage(
-      JSON.stringify({ type: 'PURCHASE', plan, supabaseAccessToken: accessToken })
-    );
+    webView.postMessage(JSON.stringify({ type: 'PURCHASE', plan, supabaseAccessToken: accessToken }));
   }, [plan]);
 
   const handleStripeCheckoutSubscribe = useCallback(async () => {
@@ -130,7 +137,6 @@ export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
     });
 
     const data = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
-
     if (!res.ok || !data?.url) {
       throw new Error(data?.error || 'Failed to start checkout. Please try again.');
     }
@@ -141,6 +147,7 @@ export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
   async function handleSubscribe() {
     if (isSubmitting) return;
     setErrorMessage(null);
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -151,32 +158,33 @@ export default function SubscribeButton({ plan, label }: SubscribeButtonProps) {
       }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong starting checkout.');
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }
 
   return (
-    <div className="flex flex-col items-stretch sm:items-end gap-1.5">
+    <div className="flex flex-col items-stretch gap-1.5">
       <button
         id={`subscribe-button-${plan}`}
         type="button"
         onClick={handleSubscribe}
         disabled={isSubmitting}
-        className="min-h-[46px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-black text-xs uppercase tracking-wider border border-white/25 shadow-lg cursor-pointer disabled:opacity-50"
+        className="w-full min-h-[46px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-black text-xs uppercase tracking-wider border border-white/25 shadow-lg cursor-pointer disabled:opacity-50"
       >
         {isSubmitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            Opening Apple StoreKit...
+            <span>{isWebView ? 'Opening Apple StoreKit...' : 'Starting Checkout...'}</span>
           </>
         ) : (
           <>
-            <CreditCard className="w-4 h-4" />
-            {label}
+            <CreditCard className="w-4 h-4 shrink-0" />
+            <span>{label}</span>
           </>
         )}
       </button>
-      {errorMessage && <p className="text-xs text-red-400 text-right max-w-xs">{errorMessage}</p>}
+      {errorMessage && <p className="text-xs text-red-400 text-left">{errorMessage}</p>}
     </div>
   );
 }

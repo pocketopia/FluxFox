@@ -1,0 +1,7 @@
+node_modules/
+.next/
+dist/
+mobile/node_modules/
+mobile/ios/
+playwright-report/
+test-results/
